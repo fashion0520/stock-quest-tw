@@ -52,6 +52,17 @@ test('unavailable and unknown timestamps never claim fresh data', () => {
   const outOfRange = describeMarketStatus({ mode: 'live', sourceTimestamp: Number.MAX_VALUE, now });
   assert.equal(outOfRange.kind, 'unknown');
 
+  const futureSourceTime = describeMarketStatus({ mode: 'live', sourceTimestamp: now + 60_001, now });
+  assert.equal(futureSourceTime.kind, 'unknown');
+
+  const slightClockSkew = describeMarketStatus({ mode: 'live', sourceTimestamp: now + 5_000, now });
+  assert.equal(slightClockSkew.kind, 'live');
+
+  const futureReceiptTime = describeMarketStatus({
+    mode: 'live', sourceTimestamp, receivedTimestamp: now + 60_001, staleAfterMs: 60_000, now,
+  });
+  assert.equal(futureReceiptTime.kind, 'unknown');
+
   const noReceiptTime = describeMarketStatus({ mode: 'delayed', sourceTimestamp, staleAfterMs: 1_000, now });
   assert.equal(noReceiptTime.kind, 'unknown');
 });

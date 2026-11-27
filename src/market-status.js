@@ -29,6 +29,7 @@ export function describeMarketStatus({
   sourceTimestamp = null,
   receivedTimestamp = null,
   staleAfterMs = 0,
+  maxFutureSkewMs = 60_000,
   now = Date.now(),
 } = {}) {
   if (mode === 'demo') {
@@ -56,7 +57,10 @@ export function describeMarketStatus({
   if (!['live', 'delayed'].includes(mode)) return unknownStatus(source);
 
   const freshnessWindow = Number.isFinite(staleAfterMs) && staleAfterMs > 0 ? staleAfterMs : 0;
-  if (quoteTime === null || !Number.isFinite(now) || (freshnessWindow > 0 && receivedAt === null)) {
+  const futureSkewWindow = Number.isFinite(maxFutureSkewMs) && maxFutureSkewMs >= 0 ? maxFutureSkewMs : 0;
+  if (quoteTime === null || !Number.isFinite(now) || (freshnessWindow > 0 && receivedAt === null)
+    || quoteTime > now + futureSkewWindow
+    || (receivedAt !== null && receivedAt > now + futureSkewWindow)) {
     return unknownStatus(source);
   }
 
