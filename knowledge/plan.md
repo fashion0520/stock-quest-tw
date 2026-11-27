@@ -61,6 +61,7 @@
 - [x] 完成預設封鎖公開傳輸的 Cloudflare Worker／Durable Object 原型，並加入瀏覽器安全 WebSocket 客戶端及重連。
 - [x] 以 Wrangler dry-run 驗證 Worker 打包及 Durable Object 綁定，不部署服務。
 - [x] 在 Wrangler 本機模擬環境驗證 health、錯誤來源拒絕及授權旗標預設封鎖；沒有連接行情供應商。
+- [x] 核對 GitHub Pages 最新提交部署成功，且更新後的前端入口與串流客戶端可由網站取得。
 - [ ] 選定供應商後，確認實際更新延遲門檻、來源標示、中斷處理與恢復策略，再展示真實報價。
 - [x] 評估是否需要帳號與後端同步；只有跨裝置或多人排行榜納入產品範圍時再引入。
 - [ ] 在新增功能後持續驗收 Pages 自動發布，維護本文件與 [experience.md](experience.md)。
@@ -83,6 +84,7 @@
 - 已完成 Worker／Durable Object 傳輸原型與瀏覽器 WebSocket 客戶端；服務預設關閉且尚未部署，公開授權未確認前不會轉送行情。
 - Wrangler dry-run 成功打包 Worker，確認 Durable Object 綁定可解析；未建立 Cloudflare 部署。
 - Wrangler 本機執行期檢查得到 health 200、錯誤來源 403、授權未開啟時串流 503；未連接 Fugle。
+- GitHub Actions 已對提交 `0b189ed` 完成成功部署；公開網站及 `src/app.js`、`src/market-feed-client.js` 均回應 HTTP 200，且入口包含串流客戶端整合。
 
 ## 本次交付狀態
 

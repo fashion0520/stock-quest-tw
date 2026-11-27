@@ -130,4 +130,10 @@
 - **未來適用範圍**：Cloudflare Workers／Pages Functions 原型、調整 Wrangler 設定或 Durable Object migration 前的本機驗證；尤其適合在申請正式帳戶、設定 secret 或取得資料授權之前。
 - **界線**：本機模擬不會驗證實際 secret、遠端連線、平台權限、上游 WebSocket 重連／休眠行為或費用；不能視為已部署服務或公開行情可用。
 
+## E-022｜發布後確認最新提交與實際靜態資產
+
+- **經驗**：GitHub Pages 首頁回應 HTTP 200 只表示網站可存取，不足以證明剛推送的版本已部署。發布驗收要把 Actions 最新成功 run 的提交 SHA 與 `main` 對上，再直接請求這次新增的 JavaScript 資產並檢查整合內容。
+- **未來適用範圍**：本專案 GitHub Pages 任何前端部署；若其他靜態託管平台也有快取或延遲發布，可用相同方法比對版本和檔案。
+- **界線**：本次只驗證 GitHub Pages 前端檔案與 Actions 成功，不涵蓋 Cloudflare Worker 部署或行情 API 實際連線。
+
 
