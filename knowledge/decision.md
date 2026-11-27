@@ -12,7 +12,8 @@
 - **Fugle 行情 API（查核日期：2026-11-27）**：基本方案免費，官方方案頁列出每分鐘 60 次 REST、5 個即時行情 WebSocket 訂閱；開發者方案 NT$1,499／月或 NT$14,990／年，600 次 REST／分鐘及 300 個 WebSocket 訂閱。現有初始清單有 6 檔股票，超過免費 WebSocket 訂閱額度。官方規範明確要求遵守交易所等資料來源規則，且禁止未授權轉接、出售、轉讓、再授權或傳送行情給第三人；因此免費或付費方案都不能據此推定可公開轉播。
 - **Cloudflare Workers 後端（查核日期：2026-11-27）**：Workers Free 官方列出每日 100,000 次請求及每次 10 ms CPU；Paid 最低每帳戶 US$5／月。Durable Objects Free 列有每日 100,000 次請求、13,000 GB-s 計算時間，Paid 有額外計費；持續連線的實際成本要依閒置與休眠情況估算，不能保證公開行情代理永久免費。Workers 支援 WebSocket，Durable Objects 適合跨多個瀏覽器連線協調。將它作為獨立 API 服務保留 GitHub Pages 靜態前端，是本專案的技術建議，不代表已部署或已確認實際帳戶費用。
 - **接入前條件**：以書面確認本網站的公開展示與再傳輸權、延遲資料可否使用、歷史資料範圍、來源標示、費率及用戶計費方式；確認 API 金鑰只存伺服器端；依實際 SLA 設定最後更新時間、過期／中斷狀態與恢復提示；部署前設置用量與支出上限。
-- **目前處理**：行情狀態視圖及行情狀態庫可接受並分發外部快照，更新自選清單、持倉估值和下單預覽；Fugle 聚合訊息轉換器已完成並依官方文件測試。現有網站仍用示意行情，不呼叫外部報價 API。下一步可先建立未部署的 Worker／Durable Object 代理原型；在公開傳輸權確認前不得啟用或公開轉播行情。
+- **目前處理**：行情狀態視圖及行情狀態庫可接受並分發外部快照，更新自選清單、持倉估值和下單預覽；Fugle 聚合訊息轉換器及瀏覽器 WebSocket 客戶端已完成。Worker／Durable Object 代理原型已加入授權閘門，預設關閉、未部署；現有網站仍用示意行情。公開傳輸權確認前不得啟用或公開轉播行情。
+- **上線尚缺**：書面再傳輸授權、Fugle API 金鑰、Cloudflare 帳戶部署、按供應商 SLA 設定過期門檻，以及 Cloudflare 層 Rate Limiting／支出控制。Origin 檢查不能防止非瀏覽器偽造來源標頭。
 - **不阻塞項目**：模擬買賣引擎、費用試算、持倉損益、資料匯出和遊戲流程都能先完成。
 - **需要定案的時點**：開啟公開即時行情或對外宣布行情更新頻率之前。
 - **參考資料**：[TWSE 即時交易資訊與費用](https://www.twse.com.tw/zh/products/information/real-time.html)、[TWSE 交易資訊使用管理辦法](https://twse-regulation.twse.com.tw/TW/law/DAT0201.aspx?FLCODE=FL007129)、[Fugle API 方案價格](https://developer.fugle.tw/docs/pricing/)、[Fugle 行情使用規範](https://developer.fugle.tw/docs/data/intro/)、[Cloudflare Workers 價格與額度](https://developers.cloudflare.com/workers/platform/pricing/)、[Cloudflare Durable Objects 價格與額度](https://developers.cloudflare.com/durable-objects/platform/pricing/)、[Cloudflare WebSocket 功能](https://developers.cloudflare.com/workers/runtime-apis/websockets/)。

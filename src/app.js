@@ -1,5 +1,6 @@
 import { MARKET_DATA_STATUS, QUOTES } from './market-data.js';
 import { createMarketDataStore } from './market-data-store.js';
+import { connectMarketFeed } from './market-feed-client.js';
 import { renderMarketStatus as renderMarketStatusView } from './market-status-view.js';
 import { calculateTradeCosts, completeLearningTask, executeTrade, getPortfolioSummary, LEARNING_TASKS, setWatchlisted } from './trading-engine.js';
 import { exportPortfolio, importPortfolio, loadPortfolio, resetPortfolio, savePortfolio } from './storage.js';
@@ -485,6 +486,14 @@ else if (loaded.status === 'migrated-unsaved') toast('舊版帳戶已載入，�
 
 populateSymbolOptions();
 render();
+
+const marketFeedUrl = document.documentElement.dataset.marketFeedUrl;
+if (marketFeedUrl) {
+  connectMarketFeed(marketFeedUrl, {
+    onSnapshot: updateMarketSnapshot,
+    onUnavailable: markMarketDataUnavailable,
+  });
+}
 
 
 
