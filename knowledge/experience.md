@@ -126,6 +126,7 @@
 ## E-021｜部署前用 Wrangler 驗證 Worker 綁定與封鎖條件
 
 - **經驗**：`wrangler deploy --dry-run --config <設定檔>` 可在不部署的情況下打包 Worker、解析匯入依賴並列出 Durable Object 與變數綁定；`wrangler dev --local` 可進一步驗證 HTTP health、來源限制及授權旗標關閉時的拒絕行為，兩者都不需要啟用外部資料連線。
+- **補充**：Wrangler 會在專案根目錄或設定檔附近建立 `.wrangler/` 快取和本機 SQLite 狀態；應以 `.gitignore` 排除這些生成檔，避免誤加入版本控制。
 - **未來適用範圍**：Cloudflare Workers／Pages Functions 原型、調整 Wrangler 設定或 Durable Object migration 前的本機驗證；尤其適合在申請正式帳戶、設定 secret 或取得資料授權之前。
 - **界線**：本機模擬不會驗證實際 secret、遠端連線、平台權限、上游 WebSocket 重連／休眠行為或費用；不能視為已部署服務或公開行情可用。
 
