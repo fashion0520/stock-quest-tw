@@ -1,9 +1,10 @@
 import { MARKET_DATA_STATUS, QUOTES } from './market-data.js';
+import { createMarketDataStore } from './market-data-store.js';
 import { renderMarketStatus as renderMarketStatusView } from './market-status-view.js';
 import { calculateTradeCosts, completeLearningTask, executeTrade, getPortfolioSummary, LEARNING_TASKS, setWatchlisted } from './trading-engine.js';
 import { exportPortfolio, importPortfolio, loadPortfolio, resetPortfolio, savePortfolio } from './storage.js';
 
-const quoteMap = new Map(QUOTES.map((quote) => [quote.symbol, quote]));
+const marketData = createMarketDataStore({ quotes: QUOTES, status: MARKET_DATA_STATUS });
 const loaded = loadPortfolio();
 let portfolio = loaded.portfolio;
 let toastTimer;
@@ -26,7 +27,8 @@ const formatMoney = (cents) => `NT$ ${moneyFormatter.format(cents / 100)}`;
 const formatAccountMoney = (cents) => formatMoney(cents);
 const formatPrice = (cents) => moneyFormatter.format(cents / 100);
 const signedMoney = (cents) => `${cents > 0 ? '+' : cents < 0 ? '−' : ''}${formatMoney(Math.abs(cents))}`;
-const getQuote = (symbol) => quoteMap.get(symbol);
+const getQuote = (symbol) => marketData.getQuote(symbol);
+const getQuotes = () => marketData.getQuotes();
 const getName = (symbol) => getQuote(symbol)?.name ?? symbol;
 
 function toast(message) {
@@ -44,11 +46,11 @@ function setProfitStyle(el, cents) {
 }
 
 function renderMarketStatus() {
-  renderMarketStatusView(document.querySelector('#market-status'), MARKET_DATA_STATUS);
+  renderMarketStatusView(document.querySelector('#market-status'), marketData.getStatus());
 }
 
 function renderSummary() {
-  const summary = getPortfolioSummary(portfolio, QUOTES);
+  const summary = getPortfolioSummary(portfolio, getQuotes());
   document.querySelector('#total-assets').textContent = formatAccountMoney(summary.totalAssetsCents);
   document.querySelector('#cash-value').textContent = formatAccountMoney(summary.cashCents);
   document.querySelector('#market-value').textContent = formatAccountMoney(summary.marketValueCents);
@@ -102,9 +104,10 @@ function renderSummary() {
 function renderQuotes() {
   const list = document.querySelector('#quote-list');
   const query = document.querySelector('#quote-search').value.trim().toLowerCase();
-  const filtered = QUOTES.filter((quote) => (quoteScope === 'all' || portfolio.watchlist.includes(quote.symbol))
+  const quotes = getQuotes();
+  const filtered = quotes.filter((quote) => (quoteScope === 'all' || portfolio.watchlist.includes(quote.symbol))
     && `${quote.symbol} ${quote.name} ${quote.sector}`.toLowerCase().includes(query));
-  document.querySelector('#watchlist-count').textContent = quoteScope === 'watchlist' ? `${portfolio.watchlist.length} 檔自選` : `共 ${QUOTES.length} 檔`;
+  document.querySelector('#watchlist-count').textContent = quoteScope === 'watchlist' ? `${portfolio.watchlist.length} 檔自選` : `共 ${quotes.length} 檔`;
   list.replaceChildren();
   if (filtered.length === 0) {
     const empty = document.createElement('div');
@@ -179,7 +182,7 @@ function appendCell(row, text, className = '') {
 function renderPositions() {
   const tbody = document.querySelector('#positions-body');
   const empty = document.querySelector('#positions-empty');
-  const summary = getPortfolioSummary(portfolio, QUOTES);
+  const summary = getPortfolioSummary(portfolio, getQuotes());
   tbody.replaceChildren();
   empty.hidden = summary.positions.length > 0;
   for (const position of summary.positions) {
@@ -242,7 +245,7 @@ function render() {
 }
 
 function populateSymbolOptions() {
-  elements.symbol.replaceChildren(...QUOTES.map((quote) => {
+  elements.symbol.replaceChildren(...getQuotes().map((quote) => {
     const option = document.createElement('option');
     option.value = quote.symbol;
     option.textContent = `${quote.symbol} ${quote.name}`;
@@ -258,6 +261,13 @@ function updatePreview() {
   elements.error.textContent = '';
   elements.submit.disabled = true;
   elements.submit.textContent = side === 'buy' ? '確認模擬買進' : '確認模擬賣出';
+
+  const marketStatus = marketData.getStatus();
+  if (['stale', 'error', 'unknown'].includes(marketStatus.kind)) {
+    elements.error.textContent = '行情更新中斷或時間未確認，請等待資料恢復後再模擬交易。';
+    elements.estimate.textContent = '目前價格可能已過期，暫停新的模擬委託。';
+    return;
+  }
 
   if (!quote || !Number.isSafeInteger(quantity) || quantity <= 0) {
     elements.estimate.textContent = '請輸入大於 0 的整數股數。';
@@ -320,6 +330,24 @@ document.querySelector('#quote-search').addEventListener('input', renderQuotes);
 elements.side.addEventListener('change', updatePreview);
 elements.symbol.addEventListener('change', updatePreview);
 elements.quantity.addEventListener('input', updatePreview);
+
+marketData.subscribe(() => {
+  render();
+  updatePreview();
+});
+
+setInterval(() => {
+  renderMarketStatus();
+  if (elements.dialog.open) updatePreview();
+}, 1_000);
+
+export function updateMarketSnapshot(snapshot) {
+  return marketData.updateSnapshot(snapshot);
+}
+
+export function markMarketDataUnavailable(receivedTimestamp) {
+  marketData.markUnavailable(receivedTimestamp);
+}
 
 document.querySelector('#quote-list').addEventListener('click', (event) => {
   const watchButton = event.target.closest('[data-watch-symbol]');
