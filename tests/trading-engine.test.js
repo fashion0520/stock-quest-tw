@@ -10,7 +10,7 @@ import {
   setWatchlisted,
   validatePortfolioState,
 } from '../src/trading-engine.js';
-import { loadPortfolio, PORTFOLIO_STORAGE_KEY, resetPortfolio, savePortfolio } from '../src/storage.js';
+import { exportPortfolio, importPortfolio, loadPortfolio, PORTFOLIO_STORAGE_KEY, resetPortfolio, savePortfolio } from '../src/storage.js';
 
 const buy = (state, quantity = 10, priceCents = 10_000) => executeTrade(state, {
   symbol: 'TEST', side: 'buy', quantity, priceCents,
@@ -164,6 +164,30 @@ test('unavailable storage does not prevent using the in-memory account', () => {
   const loaded = loadPortfolio(null);
   assert.equal(loaded.status, 'unavailable');
   assert.equal(savePortfolio(loaded.portfolio, null), false);
+});
+
+test('backup export and import preserve a validated account', () => {
+  const original = buy(createInitialPortfolio());
+  const backup = exportPortfolio(original);
+  const storage = new MemoryStorage();
+  const result = importPortfolio(backup, storage);
+  assert.equal(result.imported, true);
+  assert.deepEqual(result.portfolio, original);
+  assert.deepEqual(loadPortfolio(storage).portfolio, original);
+});
+
+test('invalid backups and failed writes leave the saved account untouched', () => {
+  const original = createInitialPortfolio();
+  const storage = new MemoryStorage();
+  savePortfolio(original, storage);
+  assert.equal(importPortfolio('{broken', storage).imported, false);
+  const invalid = JSON.parse(exportPortfolio(original));
+  invalid.portfolio.cashCents = -1;
+  assert.equal(importPortfolio(JSON.stringify(invalid), storage).imported, false);
+  const refusingStorage = { setItem: () => { throw new Error('full'); } };
+  assert.equal(importPortfolio(exportPortfolio(original), refusingStorage).imported, false);
+  assert.deepEqual(loadPortfolio(storage).portfolio, original);
+  assert.equal(importPortfolio('x'.repeat(5_000_001), storage).imported, false);
 });
 
 

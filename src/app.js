@@ -1,6 +1,6 @@
 import { QUOTES } from './market-data.js';
 import { calculateTradeCosts, completeLearningTask, executeTrade, getPortfolioSummary, LEARNING_TASKS, setWatchlisted } from './trading-engine.js';
-import { loadPortfolio, resetPortfolio, savePortfolio } from './storage.js';
+import { exportPortfolio, importPortfolio, loadPortfolio, resetPortfolio, savePortfolio } from './storage.js';
 
 const quoteMap = new Map(QUOTES.map((quote) => [quote.symbol, quote]));
 const loaded = loadPortfolio();
@@ -372,6 +372,49 @@ document.querySelector('#reset-account').addEventListener('click', () => {
   portfolio = reset.portfolio;
   render();
   toast(reset.saved ? '練習帳戶已重設。' : '帳戶已在本頁重設，但瀏覽器未能保存。');
+});
+
+document.querySelector('#export-account').addEventListener('click', () => {
+  try {
+    const blob = new Blob([exportPortfolio(portfolio)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `stock-quest-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+    toast('帳戶備份已下載。');
+  } catch {
+    toast('無法建立備份檔。');
+  }
+});
+
+const importFile = document.querySelector('#import-file');
+document.querySelector('#import-account').addEventListener('click', () => importFile.click());
+importFile.addEventListener('change', async () => {
+  const file = importFile.files?.[0];
+  importFile.value = '';
+  if (!file) return;
+  if (file.size > 5_000_000) {
+    toast('備份檔超過 5 MB，無法匯入。');
+    return;
+  }
+  let raw;
+  try {
+    raw = await file.text();
+  } catch {
+    toast('無法讀取選取的備份檔。');
+    return;
+  }
+  if (!window.confirm('匯入會以備份內容取代目前瀏覽器中的練習帳戶。要繼續嗎？')) return;
+  const result = importPortfolio(raw);
+  if (!result.imported) {
+    toast(result.reason);
+    return;
+  }
+  portfolio = result.portfolio;
+  render();
+  toast('備份已匯入並保存。');
 });
 
 document.querySelectorAll('.nav button').forEach((button) => button.addEventListener('click', () => {

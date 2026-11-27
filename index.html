@@ -44,7 +44,7 @@
       <section class="panel" id="tasks-panel"><div class="panel-title"><h3>學習任務</h3><span class="data-note">一次性里程碑</span></div><div id="learning-tasks"></div></section></div>
     <div class="lower-grid portfolio-grid">
       <section class="panel" id="portfolio-panel">
-        <div class="panel-title"><h3>模擬持倉</h3><button id="reset-account" class="quiet-button">重新開始</button></div>
+        <div class="panel-title"><h3>模擬持倉</h3><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button id="export-account" class="quiet-button" type="button">匯出備份</button><button id="import-account" class="quiet-button" type="button">匯入備份</button><input id="import-file" type="file" accept="application/json,.json" hidden><button id="reset-account" class="quiet-button" type="button">重新開始</button></div></div>
         <p class="data-note">依示意價格估算市值；模擬交易紀錄保存在此瀏覽器。</p>
         <div class="table-scroll"><table class="data-table"><thead><tr><th>股票</th><th>股數</th><th>平均成本</th><th>示意價</th><th>市值</th><th>未實現損益</th><th></th></tr></thead><tbody id="positions-body"></tbody></table></div>
         <div class="empty-state" id="positions-empty">尚無持倉，從觀察清單選一檔開始練習。</div>
