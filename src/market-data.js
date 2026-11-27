@@ -8,4 +8,5 @@ export const QUOTES = Object.freeze([
 ]);
 
 export const MARKET_LABEL = '示意行情';
+export const MARKET_DATA_STATUS = Object.freeze({ mode: 'demo', source: '本機固定示意資料' });
 

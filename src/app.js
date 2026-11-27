@@ -1,4 +1,5 @@
-import { QUOTES } from './market-data.js';
+import { MARKET_DATA_STATUS, QUOTES } from './market-data.js';
+import { describeMarketStatus } from './market-status.js';
 import { calculateTradeCosts, completeLearningTask, executeTrade, getPortfolioSummary, LEARNING_TASKS, setWatchlisted } from './trading-engine.js';
 import { exportPortfolio, importPortfolio, loadPortfolio, resetPortfolio, savePortfolio } from './storage.js';
 
@@ -40,6 +41,15 @@ globalThis.toast = toast;
 function setProfitStyle(el, cents) {
   el.classList.toggle('up', cents > 0);
   el.classList.toggle('down', cents < 0);
+}
+
+function renderMarketStatus() {
+  const status = describeMarketStatus(MARKET_DATA_STATUS);
+  const container = document.querySelector('#market-status');
+  container.className = `market-status status-${status.kind}`;
+  container.querySelector('#market-status-label').textContent = status.label;
+  container.querySelector('#market-status-detail').textContent = status.detail;
+  container.setAttribute('aria-label', `${status.label}。${status.detail}`);
 }
 
 function renderSummary() {
@@ -229,6 +239,7 @@ function renderTrades() {
 }
 
 function render() {
+  renderMarketStatus();
   renderSummary();
   renderQuotes();
   renderPositions();
