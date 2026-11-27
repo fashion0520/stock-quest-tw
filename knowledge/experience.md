@@ -75,4 +75,10 @@
 - **未來適用範圍**：手機頂部工具列、底部導覽、含品牌和多個固定操作的窄版標頭；驗收時檢查 `documentElement.scrollWidth` 與 viewport 寬度，並確認表格等刻意溢位的區域有獨立捲動容器。
 - **界線**：本次人工驗收是在 370 CSS px 寬的瀏覽器完成，不能替代實機觸控、不同字級／瀏覽器或更窄 320px 裝置的測試。
 
+## E-013｜Pages 部署找不到 artifact 時先核對上傳結果再重跑
+
+- **經驗**：一次 GitHub Pages workflow 中，「Upload site files」成功並產生 `github-pages` artifact，但隨後的 Deploy 工作短暫回報找不到該 artifact。檢查 run 的 artifact 與步驟後，只重跑失敗的 Deploy 工作即成功，無須改動 workflow 或重新打包程式。
+- **未來適用範圍**：本專案 GitHub Pages Actions 發布遇到 artifact API 查找錯誤、且同一次 run 已證明上傳步驟成功時；先確認 artifact 存在，再重跑失敗工作並核對最終 conclusion。
+- **界線**：這是一次性觀察，不能推定所有 artifact 失敗都是暫時性；若 artifact 缺失、上傳步驟失敗或重跑仍失敗，應檢查 workflow 設定與 Actions 服務狀態。
+
 
