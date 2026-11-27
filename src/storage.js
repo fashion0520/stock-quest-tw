@@ -21,8 +21,13 @@ export function loadPortfolio(storage = getBrowserStorage()) {
   if (raw === null) return { portfolio: createInitialPortfolio(), status: 'fresh' };
   try {
     let portfolio = JSON.parse(raw);
-    if (portfolio?.schemaVersion === 1 && Array.isArray(portfolio.holdings) && Array.isArray(portfolio.trades)) {
-      portfolio = { ...portfolio, schemaVersion: PORTFOLIO_SCHEMA_VERSION, watchlist: ['2330', '2317', '2603'] };
+    if ((portfolio?.schemaVersion === 1 || portfolio?.schemaVersion === 2) && Array.isArray(portfolio.holdings) && Array.isArray(portfolio.trades)) {
+      portfolio = {
+        ...portfolio,
+        schemaVersion: PORTFOLIO_SCHEMA_VERSION,
+        watchlist: portfolio.watchlist ?? ['2330', '2317', '2603'],
+        learning: portfolio.learning ?? { xp: 0, completedTaskIds: [] },
+      };
       validatePortfolioState(portfolio);
       try {
         storage.setItem(PORTFOLIO_STORAGE_KEY, JSON.stringify(portfolio));

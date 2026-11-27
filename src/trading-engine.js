@@ -1,5 +1,10 @@
 export const INITIAL_CASH_CENTS = 100_000_000;
-export const PORTFOLIO_SCHEMA_VERSION = 2;
+export const PORTFOLIO_SCHEMA_VERSION = 3;
+export const LEARNING_TASKS = Object.freeze([
+  Object.freeze({ id: 'explore-market', title: '探索今日市場', description: '前往市場行情查看指數走勢', rewardXp: 30 }),
+  Object.freeze({ id: 'watch-a-stock', title: '認識一檔新股票', description: '把一檔股票加入自選清單', rewardXp: 50 }),
+  Object.freeze({ id: 'first-trade', title: '完成首次模擬交易', description: '送出一筆模擬買進或賣出', rewardXp: 80 }),
+]);
 export const DEFAULT_WATCHLIST = Object.freeze(['2330', '2317', '2603']);
 export const FEE_RATE_DENOMINATOR = 1_000_000;
 export const DEFAULT_FEE_RATES = Object.freeze({
@@ -44,6 +49,7 @@ export function createInitialPortfolio({ now = new Date().toISOString(), initial
     holdings: [],
     trades: [],
     watchlist: [...DEFAULT_WATCHLIST],
+    learning: { xp: 0, completedTaskIds: [] },
   };
 }
 
@@ -58,6 +64,12 @@ export function validatePortfolioState(state) {
   assertCents(state.cashCents, '現金餘額');
   if (typeof state.createdAt !== 'string' || !Array.isArray(state.holdings) || !Array.isArray(state.trades) || !Array.isArray(state.watchlist)) {
     throw new TypeError('帳戶資料缺少必要欄位。');
+  }
+  if (!state.learning || !isSafeNonNegativeInteger(state.learning.xp) || !Array.isArray(state.learning.completedTaskIds)
+    || state.learning.completedTaskIds.some((id) => !LEARNING_TASKS.some((task) => task.id === id))
+    || new Set(state.learning.completedTaskIds).size !== state.learning.completedTaskIds.length
+    || state.learning.xp !== state.learning.completedTaskIds.reduce((sum, id) => sum + LEARNING_TASKS.find((task) => task.id === id).rewardXp, 0)) {
+    throw new TypeError('學習進度格式錯誤。');
   }
 
   if (state.watchlist.some((symbol) => typeof symbol !== 'string' || !symbol.trim())
@@ -105,7 +117,22 @@ export function setWatchlisted(state, symbol, watchlisted) {
     ...state,
     watchlist: watchlisted ? [...state.watchlist, symbol] : state.watchlist.filter((item) => item !== symbol),
   };
+  if (watchlisted) return completeLearningTask(nextState, 'watch-a-stock');
   return validatePortfolioState(nextState);
+}
+
+export function completeLearningTask(state, taskId) {
+  validatePortfolioState(state);
+  const task = LEARNING_TASKS.find((item) => item.id === taskId);
+  if (!task) throw new TypeError('找不到這項學習任務。');
+  if (state.learning.completedTaskIds.includes(taskId)) return state;
+  return validatePortfolioState({
+    ...state,
+    learning: {
+      xp: state.learning.xp + task.rewardXp,
+      completedTaskIds: [...state.learning.completedTaskIds, taskId],
+    },
+  });
 }
 
 export function calculateTradeCosts({ side, priceCents, quantity }, rates = DEFAULT_FEE_RATES) {
@@ -193,6 +220,10 @@ export function executeTrade(state, order, {
     cashCents: state.cashCents + costs.cashDeltaCents,
     holdings,
     trades: [trade, ...state.trades],
+    learning: state.learning.completedTaskIds.includes('first-trade') ? state.learning : {
+      xp: state.learning.xp + LEARNING_TASKS.find((task) => task.id === 'first-trade').rewardXp,
+      completedTaskIds: [...state.learning.completedTaskIds, 'first-trade'],
+    },
   };
   validatePortfolioState(nextState);
   return nextState;

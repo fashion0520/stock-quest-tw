@@ -5,6 +5,7 @@ import {
   calculateTradeCosts,
   createInitialPortfolio,
   executeTrade,
+  completeLearningTask,
   getPortfolioSummary,
   setWatchlisted,
   validatePortfolioState,
@@ -35,6 +36,8 @@ test('watchlist changes immutably, avoids duplicates, and can remove a symbol', 
   const added = setWatchlisted(start, '2454', true);
   assert.deepEqual(added.watchlist, ['2330', '2317', '2603', '2454']);
   assert.deepEqual(start.watchlist, ['2330', '2317', '2603']);
+  assert.equal(added.learning.xp, 50);
+  assert.deepEqual(added.learning.completedTaskIds, ['watch-a-stock']);
   assert.equal(setWatchlisted(added, '2454', true), added);
   assert.deepEqual(setWatchlisted(added, '2317', false).watchlist, ['2330', '2603', '2454']);
 });
@@ -57,6 +60,17 @@ test('buy deducts gross amount and commission while keeping the input immutable'
   assert.deepEqual(next.holdings, [{ symbol: 'TEST', quantity: 10, costBasisCents: 100_143, lastPriceCents: 10_000 }]);
   assert.equal(start.cashCents, INITIAL_CASH_CENTS);
   assert.deepEqual(start.holdings, []);
+  assert.equal(next.learning.xp, 80);
+  assert.deepEqual(next.learning.completedTaskIds, ['first-trade']);
+});
+
+test('learning milestones award XP once and keep XP consistent with completed tasks', () => {
+  const start = createInitialPortfolio();
+  const explored = completeLearningTask(start, 'explore-market');
+  assert.equal(explored.learning.xp, 30);
+  assert.equal(completeLearningTask(explored, 'explore-market'), explored);
+  assert.throws(() => validatePortfolioState({ ...explored, learning: { xp: 999, completedTaskIds: ['explore-market'] } }), /學習進度/);
+  assert.throws(() => completeLearningTask(start, 'unknown'), /找不到/);
 });
 
 test('insufficient cash rejects the trade without changing the account', () => {
@@ -107,7 +121,7 @@ test('storage saves and reloads a validated account', () => {
   assert.deepEqual(loadPortfolio(storage), { portfolio: state, status: 'loaded' });
 });
 
-test('storage migrates version one accounts and preserves them when migration cannot be saved', () => {
+test('storage migrates version one and two accounts and preserves them when migration cannot be saved', () => {
   const previous = createInitialPortfolio();
   delete previous.watchlist;
   previous.schemaVersion = 1;
@@ -115,9 +129,16 @@ test('storage migrates version one accounts and preserves them when migration ca
   storage.setItem(PORTFOLIO_STORAGE_KEY, JSON.stringify(previous));
   const migrated = loadPortfolio(storage);
   assert.equal(migrated.status, 'migrated');
-  assert.equal(migrated.portfolio.schemaVersion, 2);
+  assert.equal(migrated.portfolio.schemaVersion, 3);
   assert.deepEqual(migrated.portfolio.watchlist, ['2330', '2317', '2603']);
+  assert.deepEqual(migrated.portfolio.learning, { xp: 0, completedTaskIds: [] });
   assert.equal(loadPortfolio(storage).status, 'loaded');
+
+  const versionTwo = createInitialPortfolio();
+  delete versionTwo.learning;
+  versionTwo.schemaVersion = 2;
+  storage.setItem(PORTFOLIO_STORAGE_KEY, JSON.stringify(versionTwo));
+  assert.equal(loadPortfolio(storage).portfolio.schemaVersion, 3);
 
   const readOnlyStorage = {
     getItem: () => JSON.stringify(previous),

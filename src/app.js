@@ -1,5 +1,5 @@
 import { QUOTES } from './market-data.js';
-import { calculateTradeCosts, executeTrade, getPortfolioSummary, setWatchlisted } from './trading-engine.js';
+import { calculateTradeCosts, completeLearningTask, executeTrade, getPortfolioSummary, LEARNING_TASKS, setWatchlisted } from './trading-engine.js';
 import { loadPortfolio, resetPortfolio, savePortfolio } from './storage.js';
 
 const quoteMap = new Map(QUOTES.map((quote) => [quote.symbol, quote]));
@@ -58,6 +58,40 @@ function renderSummary() {
   const realized = document.querySelector('#realized-pnl');
   realized.textContent = signedMoney(summary.realizedPnlCents);
   setProfitStyle(realized, summary.realizedPnlCents);
+  const xp = portfolio.learning.xp;
+  const level = Math.floor(xp / 100) + 1;
+  const levelXp = xp % 100;
+  document.querySelector('#xp-value').textContent = levelXp.toLocaleString('zh-TW');
+  document.querySelector('#xp-next').textContent = '100';
+  document.querySelector('#xp-progress').style.width = `${levelXp}%`;
+  document.querySelector('#level-caption').textContent = `等級 ${level}`;
+  document.querySelector('#xp-hint').textContent = `還需 ${(100 - levelXp).toLocaleString('zh-TW')} XP 升級`;
+  document.querySelector('#level-pill').textContent = `Lv. ${level} ${level === 1 ? '練習生' : '進階練習生'}`;
+  const completed = portfolio.learning.completedTaskIds.length;
+  document.querySelector('#task-progress').textContent = `${completed} / ${LEARNING_TASKS.length}`;
+  document.querySelector('#task-progress-bar').style.width = `${completed / LEARNING_TASKS.length * 100}%`;
+  document.querySelector('#achievement-status').textContent = completed === LEARNING_TASKS.length ? '已完成全部學習任務' : `已完成 ${completed} 項學習任務`;
+  const taskList = document.querySelector('#learning-tasks');
+  taskList.replaceChildren(...LEARNING_TASKS.map((task) => {
+    const done = portfolio.learning.completedTaskIds.includes(task.id);
+    const row = document.createElement('div');
+    row.className = 'task';
+    const icon = document.createElement('div');
+    icon.className = 'task-icon';
+    icon.textContent = done ? '✓' : '✦';
+    const info = document.createElement('div');
+    info.className = 'task-info';
+    const title = document.createElement('b');
+    title.textContent = task.title;
+    const description = document.createElement('small');
+    description.textContent = done ? '已完成' : task.description;
+    info.append(title, description);
+    const reward = document.createElement('span');
+    reward.className = 'reward';
+    reward.textContent = done ? '已領取' : `+${task.rewardXp} XP`;
+    row.append(icon, info, reward);
+    return row;
+  }));
 }
 
 function renderQuotes() {
@@ -354,6 +388,10 @@ document.querySelectorAll('.nav button').forEach((button) => button.addEventList
   if (button.dataset.view === '模擬交易') {
     openTradeDialog();
     return;
+  }
+  if (button.dataset.view === '市場行情' && !portfolio.learning.completedTaskIds.includes('explore-market')) {
+    const saved = saveAndRender(completeLearningTask(portfolio, 'explore-market'));
+    toast(saved ? '已探索市場，獲得 30 XP！' : '市場任務已完成，但進度未能保存。');
   }
   targets[button.dataset.view]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }));
