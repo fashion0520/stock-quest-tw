@@ -37,8 +37,14 @@ test('stale streams and unavailable sources never keep a live label', () => {
   });
   assert.equal(store.getStatus(sourceTimestamp + 1_001).kind, 'stale');
 
-  store.markUnavailable(sourceTimestamp + 2_000);
-  assert.equal(store.getStatus(sourceTimestamp + 2_000).kind, 'error');
+  store.markUnavailable();
+  const unavailable = store.getStatus(sourceTimestamp + 2_000);
+  assert.equal(unavailable.kind, 'error');
+  assert.match(unavailable.detail, /最後收到資料/);
+  const lastReceivedLabel = new Intl.DateTimeFormat('zh-TW', {
+    month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+  }).format(new Date(sourceTimestamp));
+  assert.ok(unavailable.detail.includes(lastReceivedLabel));
 });
 
 test('invalid snapshot is rejected atomically without changing quotes or status', () => {

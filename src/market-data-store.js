@@ -80,11 +80,11 @@ export function createMarketDataStore({ quotes = [], status = { mode: 'demo', so
       emit();
       return true;
     },
-    markUnavailable(receivedTimestamp = Date.now()) {
+    markUnavailable() {
       marketStatus = Object.freeze({
         mode: 'unavailable',
         source: marketStatus.source ?? '',
-        receivedTimestamp,
+        receivedTimestamp: marketStatus.receivedTimestamp ?? null,
       });
       emit();
     },

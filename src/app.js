@@ -345,8 +345,8 @@ export function updateMarketSnapshot(snapshot) {
   return marketData.updateSnapshot(snapshot);
 }
 
-export function markMarketDataUnavailable(receivedTimestamp) {
-  marketData.markUnavailable(receivedTimestamp);
+export function markMarketDataUnavailable() {
+  marketData.markUnavailable();
 }
 
 document.querySelector('#quote-list').addEventListener('click', (event) => {
