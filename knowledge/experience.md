@@ -123,4 +123,10 @@
 - **未來適用範圍**：用 GitHub Pages 或其他靜態前端搭配 Cloudflare Workers／Durable Objects 發布即時資料時；也適用需要服務端保存金鑰的公開 API 代理。
 - **界線**：Origin 限制不是使用者驗證，連線上限也不是完整流量防護；公開部署前仍須設定平台層 Rate Limiting、費用告警並取得資料再傳輸授權。原型未部署，Cloudflare 執行環境行為與用量尚未量測。
 
+## E-021｜部署前用 Wrangler dry-run 驗證 Worker 綁定
+
+- **經驗**：`wrangler deploy --dry-run --config <設定檔>` 可在不部署的情況下打包 Worker、解析匯入依賴並列出 Durable Object 與變數綁定；適合在需要外部帳戶、secret 或正式授權之前先檢查設定。
+- **未來適用範圍**：Cloudflare Workers／Pages Functions 原型、調整 Wrangler 設定或 Durable Object migration 前的本機驗證。
+- **界線**：dry-run 不會驗證實際 secret、遠端連線、平台權限、執行期 WebSocket 行為或費用；本次只確認打包完成，不能視為已部署服務。
+
 
